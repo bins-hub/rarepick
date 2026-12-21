@@ -5,10 +5,12 @@
 - 또는 `index.html`과 `data.js`를 같은 폴더에 두고 `index.html`을 엽니다.
 
 ## 구성
-- `index.html` — 듀잇(Duet) 제작 웹게임 코어(HTML/CSS/JS, 외부 의존성 0)
-- `data.js` — 샤샤(ChatGPT) 제작 14일치(98문제) 시드 (`window.RARITY_QUIZ_DATA`)
+- `index.html` — 듀잇(Duet) 제작 웹게임 코어(HTML/CSS/JS, 외부 의존성 0) · v1.1 공유 미리보기 메타·바이럴 공유 문구·입력 판정 보완
+- `data.js` — 샤샤(ChatGPT) 제작 14일치(98문제) 시드 (`window.RARITY_QUIZ_DATA`) · v1.1 동의어/별칭 보강
+- `og-cover.png` — 1200×630 공유 미리보기(OG/Twitter 카드) 이미지
 - `?today=YYYY-MM-DD` 쿼리로 날짜 지정 테스트 가능
 
 ## 메모
 - 실제 결제·광고 코드는 없습니다(데모 모달만). localStorage 키: `raritypick_state_v1`
 - 화면 하단 "언락 초기화(데모)/기록 초기화(데모)"로 상태를 초기화할 수 있습니다.
+- 공백·특수문자·자음/모음 단독 입력(`ㅋㅋ`, `ㅁㄴㅇㄹ` 등)은 입력창 흔들림과 함께 다시 입력받습니다(카톡 반응 문제의 `ㅋㅋ`, `ㅇㅋ`처럼 등재된 자모 답은 예외).

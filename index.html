@@ -6,6 +6,23 @@
 <meta name="theme-color" content="#0B1020">
 <meta name="description" content="희귀픽(RarePick) · 매일 7문제, 남들이 덜 고른 답일수록 고득점인 데일리 희귀도 퀴즈">
 <title>희귀픽 · 오늘의 희귀도 퀴즈</title>
+<link rel="canonical" href="https://bins-hub.github.io/rarepick/">
+<!-- v1.1 공유 미리보기: Open Graph / Twitter Card -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="희귀픽">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="희귀픽 · 오늘의 희귀도 퀴즈">
+<meta property="og:description" content="매일 7문제, 남들이 덜 고른 답일수록 고득점! 문제당 25초, 오늘의 희귀도 등급을 확인해 보세요.">
+<meta property="og:url" content="https://bins-hub.github.io/rarepick/">
+<meta property="og:image" content="https://bins-hub.github.io/rarepick/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="희귀픽 · 오늘의 희귀도 퀴즈 — 남들이 덜 고른 답일수록 고득점!">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="희귀픽 · 오늘의 희귀도 퀴즈">
+<meta name="twitter:description" content="매일 7문제, 남들이 덜 고른 답일수록 고득점! 문제당 25초, 오늘의 희귀도 등급을 확인해 보세요.">
+<meta name="twitter:image" content="https://bins-hub.github.io/rarepick/og-cover.png">
+<meta name="twitter:image:alt" content="희귀픽 · 오늘의 희귀도 퀴즈 — 남들이 덜 고른 답일수록 고득점!">
 <style>
 /* =========================================================
    희귀픽(RarePick) MVP · 단일 파일 (외부 리소스 0)
@@ -253,7 +270,7 @@ const CONFIG = {
   TYPO_MIN_LENGTH: 3,            // 오타 허용(거리 1)을 적용할 최소 글자 수
   ARCHIVE_ALLOW_FUTURE: true     // 언락 시 오늘 이후 날짜도 열지(false면 오늘까지만)
 };
-const SITE_URL = ''; // 배포 후 채울 자리. 비어 있으면 공유 텍스트·카드에 URL을 넣지 않아요.
+const SITE_URL = 'https://bins-hub.github.io/rarepick/'; // 공유 텍스트·카드에 들어가는 실서비스 주소
 const FONT_STACK = "'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif";
 
 /* ---------- 내장 샘플 데이터 (1일치 · 7문제) ---------- */
@@ -687,17 +704,41 @@ function tick() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
 
+/** 자음/모음(자모)만으로 된 입력인지 (예: ㅋㅋ, ㅁㄴㅇㄹ) */
+const JAMO_ONLY_RE = /^[\u3131-\u318E\uFFA0-\uFFDC]+$/;
+/** 이 문제가 자모 단독 답(예: 카톡 반응 'ㅋㅋ', 'ㅇㅋ')을 정식 답으로 갖고 있는지 */
+function allowsJamoAnswers(question) {
+  return (question.accepted || []).some(e => keysOf(e).some(k => JAMO_ONLY_RE.test(k)));
+}
+/**
+ * 채점 전 입력 검증.
+ * - 공백·특수문자만 입력: '답을 입력해 주세요'
+ * - 자음/모음만 입력(ㅋㅋ, ㅁㄴㅇㄹ 등): 등재 답으로 매칭되거나 자모 답을 쓰는 문제(카톡 반응)가 아니면
+ *   입력창 흔들림과 함께 다시 입력받는다.
+ * @returns {string} 문제가 있으면 안내 문구, 통과면 ''
+ */
+function answerInputError(raw, question) {
+  const base = normalizeBase(raw);
+  if (!base) return '답을 입력해 주세요';
+  if (JAMO_ONLY_RE.test(base) && !allowsJamoAnswers(question)) {
+    return '자음·모음만으로는 채점할 수 없어요. 단어로 다시 입력해 주세요';
+  }
+  return '';
+}
 /** 답 제출. kind: answer | skip | timeout */
 function submitAnswer(raw, kind) {
   if (!session || session.phase !== 'question') return;
   const q = session.day.questions[session.idx];
-  if (kind === 'answer' && !normalizeBase(raw)) {
-    const input = document.getElementById('answerInput');
-    const err = document.getElementById('answerErr');
-    if (err) err.textContent = '답을 입력해 주세요';
-    if (input) { input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake'); input.focus(); }
-    announce('답을 입력해 주세요');
-    return;
+  if (kind === 'answer') {
+    const reject = answerInputError(raw, q);
+    if (reject) {
+      const input = document.getElementById('answerInput');
+      const err = document.getElementById('answerErr');
+      if (err) err.textContent = reject;
+      if (input) { input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake'); input.focus(); }
+      announce(reject);
+      return;
+    }
   }
   stopTimer();
   session.phase = 'reveal';
@@ -935,15 +976,29 @@ function renderResult(result, fresh) {
   if (fresh) announce(`총점 ${result.total}점, ${result.grade}`);
 }
 
-/** 공유 텍스트 */
+/** 문제별 희귀도 이모지 (공유 요약용) */
+function rarityEmoji(item) {
+  if (item.kind === 'new') return '🆕';
+  if (item.kind === 'skip') return '🤔';
+  if (item.kind === 'timeout') return '⏰';
+  if (item.score >= 86) return '💎';
+  if (item.score >= 70) return '✨';
+  if (item.score >= 50) return '🌟';
+  return '⚪';
+}
+const SHARE_BAIT = '나보다 희귀하게 쓸 수 있음? 👇';
+/** 공유 텍스트: 점수·등급 + 7문제 희귀도 이모지 요약 + 문제별 한 줄 + 도발 한 줄 + 바로가기 링크 */
 function buildShareText(result) {
-  const lines = [`【희귀픽】 ${fmtDot(result.date)} 오늘의 희귀도 퀴즈`, `총점 ${result.total} / ${result.max} · ${result.grade}`];
+  const gradeLine = `총점 ${result.total} / ${result.max} · ${result.emoji ? result.emoji + ' ' : ''}${result.grade}`;
+  const summaryLine = `7문제 희귀도: ${result.items.map(rarityEmoji).join('')}`;
+  const lines = [`【희귀픽】 ${fmtDot(result.date)} 오늘의 희귀도 퀴즈`, gradeLine, summaryLine, ''];
   result.items.forEach((it, i) => {
     const ans = it.kind === 'timeout' ? '시간 초과' : it.kind === 'skip' ? '모르겠어요' : it.raw;
-    lines.push(`${i + 1}) ${it.prompt} → ${ans} (+${it.score})`);
+    lines.push(`${i + 1}) ${rarityEmoji(it)} ${it.prompt} → ${ans} (+${it.score})`);
   });
-  lines.push(`너도 오늘의 ${result.items.length}문제 풀어봐! #희귀픽 #오늘의퀴즈`);
+  lines.push('', SHARE_BAIT);
   if (SITE_URL) lines.push(SITE_URL);
+  lines.push('#희귀픽 #오늘의퀴즈');
   return lines.join('\n');
 }
 function shareFileName(result) { return `희귀픽_${result.date}.png`; }
