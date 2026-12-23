@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://bins-hub.github.io/rarepick/sitemap.xml
