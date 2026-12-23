@@ -51,7 +51,7 @@
     { "@type": "Question", "name": "하루에 몇 번 플레이할 수 있나요?", "acceptedAnswer": { "@type": "Answer", "text": "횟수 제한이 없어요. 오늘 문제도, 지난 날짜 문제도 원하는 만큼 다시 풀 수 있어요. 아직 날짜가 오지 않은 편은 그날이 되면 열려요." } },
     { "@type": "Question", "name": "점수는 어떻게 매겨지나요?", "acceptedAnswer": { "@type": "Answer", "text": "등재된 답은 선택 비율(freq)이 낮을수록 높은 점수를 받아요. round(100 × (1 − √freq))를 5~100점으로 맞춘 값이고, 등재되지 않은 새 답은 10점, 시간 초과나 건너뛰기는 0점이에요." } },
     { "@type": "Question", "name": "지난 날짜 문제도 풀 수 있나요?", "acceptedAnswer": { "@type": "Answer", "text": "네, 2026년 12월 21일부터 2027년 1월 17일까지 28일치(196문제)를 모두 무료로 풀 수 있어요. 아직 날짜가 오지 않은 편은 그날이 되면 열려요." } },
-    { "@type": "Question", "name": "회원가입이나 로그인이 필요한가요?", "acceptedAnswer": { "@type": "Answer", "text": "필요 없어요. 플레이 기록은 내 브라우저의 localStorage에만 저장되고 서버로 보내지 않아요. 홈 아래 '기록 초기화'로 언제든 지울 수 있어요." } }
+    { "@type": "Question", "name": "회원가입이나 로그인이 필요한가요?", "acceptedAnswer": { "@type": "Answer", "text": "필요 없어요. 플레이 기록은 내 브라우저의 localStorage에 저장되고, 답변 집계(익명 선택·입력 통계)만 서버에 저장돼요. 이름·이메일 같은 개인정보는 수집하지 않아요. 홈 아래 '기록 초기화'로 언제든 지울 수 있어요." } }
   ]
 }
 </script>
@@ -288,7 +288,7 @@ h1,h2,h3,p{margin:0}
           <li>정답은 하나로 정해져 있지 않아요. 등재된 답 가운데 <b>남들이 덜 고른 답일수록</b> 높은 점수를 받아요. 점수는 선택 비율(freq)에 따라 <code>round(100 × (1 − √freq))</code>를 5~100점으로 맞춘 값이에요.</li>
           <li>등재되지 않은 처음 보는 답은 '신규 답변'으로 10점, 25초 시간 초과나 '모르겠어요'는 0점이에요.</li>
           <li>답을 제출하면 내 답·점수·많이 나온 답 3개를 보여 주고, 7문제를 마치면 결과 요약과 공유 카드(1080×1350 이미지)·텍스트 복사를 할 수 있어요.</li>
-          <li>현재 선택 비율(freq)은 실제 이용자 통계가 아닌 <b>추정 초기 시드</b>예요.</li>
+          <li>선택 비율(freq)은 <b>추정 초기 시드</b>로 시작하고, 실제 이용자가 낸 답변 집계가 문제별로 30건 이상 쌓이면 그 통계를 섞어 보정해요. 집계가 적은 날은 시드가 그대로 쓰여요.</li>
         </ul>
       </div>
     </details>
@@ -299,7 +299,7 @@ h1,h2,h3,p{margin:0}
           <li><b>100% 무료예요.</b> 회원가입·로그인·결제·광고가 없어요.</li>
           <li>오늘 문제는 물론 <b>지난 날짜의 모든 문제</b>를 횟수 제한 없이 다시 풀 수 있어요. 아직 날짜가 오지 않은 편은 '공개 전'으로 잠겨 있고, 그날이 되면 열려요.</li>
           <li>2026년 12월 21일 ~ 2027년 1월 17일, 28일치(196문제)가 준비되어 있어요.</li>
-          <li>플레이 기록·최고점은 내 브라우저의 localStorage에만 저장돼요. 서버로 보내지 않으며, 홈 아래 '기록 초기화'로 언제든 지울 수 있어요. 브라우저 저장 데이터를 지우거나 기기를 바꾸면 기록도 사라져요.</li>
+          <li>플레이 기록·최고점은 내 브라우저의 localStorage에 저장돼요. 제출한 답(선택한 답·입력한 답·점수)은 익명 집계 통계로만 서버에 저장되며, 이름·이메일 등 개인정보는 보내지 않아요. 홈 아래 '기록 초기화'로 내 브라우저 기록을 언제든 지울 수 있어요. 브라우저 저장 데이터를 지우거나 기기를 바꾸면 기록도 사라져요.</li>
           <li>결과 이미지와 공유 텍스트는 브라우저 안에서 만들어지며 서버에 저장되지 않아요.</li>
           <li>자동화 스크립트 등 서비스 운영을 방해하는 행위는 삼가 주세요.</li>
         </ul>
@@ -320,13 +320,13 @@ h1,h2,h3,p{margin:0}
           <dt>Q. 지난 날짜 문제도 풀 수 있나요?</dt>
           <dd>네, 2026년 12월 21일부터 2027년 1월 17일까지 28일치(196문제)를 모두 무료로 풀 수 있어요. 아직 날짜가 오지 않은 편은 그날이 되면 열려요.</dd>
           <dt>Q. 회원가입이나 로그인이 필요한가요?</dt>
-          <dd>필요 없어요. 로그인 없이 바로 시작할 수 있고, 플레이 기록은 내 브라우저의 localStorage에만 저장돼요.</dd>
+          <dd>필요 없어요. 로그인 없이 바로 시작할 수 있고, 플레이 기록은 내 브라우저의 localStorage에 저장돼요.</dd>
           <dt>Q. 내 기록은 어디에 저장되나요?</dt>
-          <dd>브라우저의 localStorage에만 저장되고 서버로 보내지 않아요. 홈 아래 '기록 초기화'로 언제든 지울 수 있어요.</dd>
+          <dd>내 플레이 기록은 브라우저의 localStorage에 저장돼요. 제출한 답은 익명 집계 통계로만 서버에 저장돼요. 홈 아래 '기록 초기화'로 언제든 지울 수 있어요.</dd>
           <dt>Q. 모바일에서도 할 수 있나요?</dt>
           <dd>네, PC와 모바일 웹 브라우저에서 모두 작동해요. 설치할 필요가 없어요.</dd>
           <dt>Q. 답의 빈도(freq)는 실제 통계인가요?</dt>
-          <dd>아니요, 현재는 추정 초기 시드예요. 실제 이용자 통계가 쌓이면 더 정확해질 수 있어요.</dd>
+          <dd>초기에는 추정 시드로 시작하고, 실제 이용자가 낸 답변 집계가 문제별로 30건 이상 쌓이면 그 통계를 섞어 보정해요. 집계가 적은 날은 시드가 그대로 쓰여요.</dd>
         </dl>
       </div>
     </details>
@@ -335,13 +335,13 @@ h1,h2,h3,p{margin:0}
       <div class="si-body">
         <p style="margin-bottom:6px"><b>시행일: 2026년 12월 24일</b></p>
         <ol>
-          <li><b>수집하는 정보</b>: 희귀픽은 회원가입·로그인·이름·전화번호·이메일 등 개인정보를 수집하지 않아요. 플레이 기록(점수·답변·진행 상태)은 이용자 브라우저의 localStorage에만 저장돼요.</li>
-          <li><b>처리 목적</b>: 게임 진행, 점수 계산, 내 기록 유지.</li>
-          <li><b>서버 전송</b>: 현재 게임은 정적 웹페이지로 동작하며, 플레이 기록·답변을 외부 서버로 전송하지 않아요.</li>
-          <li><b>보관과 삭제</b>: 브라우저에 저장된 기록은 이용자가 '기록 초기화'를 누르거나 브라우저 저장 데이터를 삭제할 때까지 남아요.</li>
-          <li><b>제3자 제공</b>: 수집하는 개인정보가 없으며 제3자에게 제공하지 않아요.</li>
+          <li><b>수집하는 정보</b>: 희귀픽은 회원가입·로그인·이름·전화번호·이메일 등 개인정보를 수집하지 않아요. 플레이 기록(점수·답변·진행 상태)은 이용자 브라우저의 localStorage에 저장돼요. 답변을 제출하면 선택한 답·입력한 답·점수와 브라우저가 만든 익명 기기 ID(무작위 UUID)가 답변 집계를 위해 서버에 저장돼요(사람과 연결되지 않아요).</li>
+          <li><b>처리 목적</b>: 게임 진행, 점수 계산, 내 기록 유지, 문제별 답변 빈도(희귀도) 집계.</li>
+          <li><b>서버 전송</b>: 답변 집계만 Supabase(서울 리전)에 익명으로 전송·저장해요. 이름·전화번호·이메일 같은 개인정보와 브라우저의 플레이 기록(점수·진행 상태)은 전송하지 않아요. 답 입력란에 스스로 개인정보를 적지 않도록 주의해 주세요.</li>
+          <li><b>보관과 삭제</b>: 브라우저에 저장된 기록은 이용자가 '기록 초기화'를 누르거나 브라우저 저장 데이터를 삭제할 때까지 남아요. 서버에 저장된 원시 답변 기록은 90일 보관 후 정리하며, 집계 통계(답 개수)는 계속 남아요.</li>
+          <li><b>제3자 제공</b>: 개인정보를 수집하지 않으며 제3자에게 판매·제공하지 않아요. 답변 집계 저장을 위해 Supabase(데이터베이스 호스팅)만 이용해요.</li>
           <li><b>호스팅</b>: 이 페이지는 GitHub Pages로 제공되며, 접속 시 GitHub의 정책에 따라 접속 기록 등이 처리될 수 있어요.</li>
-          <li><b>방침 변경</b>: 답변 집계·광고·결제 등 새로운 기능이 추가되어 처리하는 정보가 달라지면 이 방침을 먼저 고쳐 안내해요.</li>
+          <li><b>방침 변경</b>: 2026년 12월 24일 실시간 답변 집계 기능이 추가되어 처리하는 정보가 달라졌어요. 광고·결제 등 새로운 기능이 추가되어 처리하는 정보가 달라지면 이 방침을 먼저 고쳐 안내해요.</li>
           <li><b>문의</b>: <a href="https://github.com/bins-hub/rarepick/issues" target="_blank" rel="noopener noreferrer">GitHub 저장소(bins-hub/rarepick) 이슈</a>에 남겨 주세요.</li>
         </ol>
       </div>
@@ -354,6 +354,8 @@ h1,h2,h3,p{margin:0}
 
 <!-- ▼ 퀴즈 데이터: 같은 폴더의 data.js(14일 시드)를 불러와요. data.js가 없으면 내장 샘플로 동작해요. -->
 <script src="data.js"></script>
+<!-- ▼ 2단계: 실시간 답변 집계(익명). URL·공개 키가 비어 있으면 이 모듈은 아무것도 하지 않아요. -->
+<script src="rarepick-cloud.js"></script>
 
 <script>
 /* =========================================================
@@ -370,8 +372,17 @@ const CONFIG = {
   QUESTION_SECONDS: 25,          // 문제당 제한 시간(초)
   STORAGE_KEY: 'raritypick_state_v1',
   NEW_ANSWER_SCORE: 10,          // 미등재(신규) 답변 점수
-  TYPO_MIN_LENGTH: 3            // 오타 허용(거리 1)을 적용할 최소 글자 수
+  TYPO_MIN_LENGTH: 3,            // 오타 허용(거리 1)을 적용할 최소 글자 수
+  CLOUD: {                       // 2단계: Supabase 실시간 답변 집계. URL·키가 비면 자동으로 꺼짐(1단계와 동일 동작)
+    SUPABASE_URL: 'https://ziybjdidqovvfcbdwsvl.supabase.co', // 프로젝트 공개 URL (서울 리전 ap-northeast-2)
+    SUPABASE_ANON_KEY: 'sb_publishable_Lhr18JT5w2-7NMnx7SbiIQ_KhxYCS4h', // publishable 키(클라이언트 공개용). 비밀 키(service_role/secret)는 절대 넣지 않음
+    MIN_TOTAL: 30,               // 문제별 서버 응답이 이보다 적으면 시드 freq 사용
+    PRIOR_WEIGHT: 50,            // 시드 freq 를 가상 응답 50건으로 섞음(베이즈 평활)
+    TIMEOUT_MS: 3000             // 요청 1건 제한 시간
+  }
 };
+const CLOUD = window.RPCloud || null;   // rarepick-cloud.js 가 없으면 null → 기존 동작
+if (CLOUD) CLOUD.configure(CONFIG.CLOUD);
 const SITE_URL = 'https://bins-hub.github.io/rarepick/'; // 공유 텍스트·카드에 들어가는 실서비스 주소
 const FONT_STACK = "'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif";
 
@@ -665,6 +676,20 @@ function gradeAnswer(question, raw, kind) {
   }
   return item;
 }
+/** 2단계: 답 1건을 서버 집계로 보냄. 기다리지 않음 · 실패해도 게임은 그대로 */
+function cloudSubmit(question, item, dayDate) {
+  if (!CLOUD || (item.kind !== 'matched' && item.kind !== 'new')) return;
+  CLOUD.submitAnswer({
+    questionId: question.id,
+    dayDate: dayDate,
+    raw: item.raw,
+    answerNorm: normalizeAnswer(item.raw),
+    answerKey: item.kind === 'matched' ? normalizeAnswer(item.matched) : normalizeAnswer(item.raw),
+    matchedAnswer: item.matched,
+    isNew: item.kind === 'new',
+    score: item.score
+  });
+}
 function rarityLabel(item) {
   if (item.kind === 'matched') return `상위 ${formatPercent(item.freq)} 희귀 답변`;
   if (item.kind === 'new') return '신규 답변 · 데이터 쌓는 중';
@@ -797,6 +822,10 @@ function startDay(day) {
   session = resume
     ? { day, idx: resume.answers.length, answers: resume.answers.slice(), deadline: resume.deadline || null, phase: 'question', announced: {} }
     : { day, idx: 0, answers: [], deadline: null, phase: 'question', announced: {} };
+  if (CLOUD) {
+    CLOUD.applyToDay(day, normalizeAnswer);   // 캐시된 서버 집계로 freq 하이브리드 보정(동기, 화면 안 막음)
+    CLOUD.prefetchDay(day);                    // 표본이 있으면 다음 플레이·다음 문제부터 반영
+  }
   persistProgress();
   renderQuiz();
 }
@@ -873,6 +902,7 @@ function submitAnswer(raw, kind) {
   session.phase = 'reveal';
   const item = gradeAnswer(q, raw, kind === 'answer' ? 'answer' : kind);
   session.answers.push(item);
+  cloudSubmit(q, item, session.day.date);
   session.deadline = null;
   persistProgress();
   renderReveal(item);
@@ -1308,6 +1338,7 @@ function onDayClick(day) {
 /* =========================================================
    12) 시작
    ========================================================= */
+if (CLOUD) CLOUD.prefetchDay(TODAY_INFO.day);   // 오늘 문제 집계를 백그라운드로 미리 받기
 renderHome();
 </script>
 </body>
