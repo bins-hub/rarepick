@@ -1,4 +1,4 @@
-# 희귀픽(RarePick) 데일리 희귀도 퀴즈 — 무료 웹게임
+# 레어픽(RarePick) 데일리 희귀도 퀴즈 — 무료 웹게임
 
 라이브: https://bins-hub.github.io/rarepick/
 

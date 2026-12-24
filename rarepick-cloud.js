@@ -1,5 +1,5 @@
 /*!
- * rarepick-cloud.js — 희귀픽(RarePick) 2단계 클라이언트 모듈
+ * rarepick-cloud.js — 레어픽(RarePick) 2단계 클라이언트 모듈
  * ---------------------------------------------------------------------------
  * - 외부 라이브러리 0개. 브라우저 내장 fetch + AbortController 만 사용.
  *   (supabase-js CDN 대신 PostgREST RPC 를 직접 호출: 호출이 RPC 2개뿐이라
@@ -75,7 +75,7 @@
   function log() {
     if (!cfg.DEBUG || !global.console) return;
     var a = Array.prototype.slice.call(arguments);
-    a.unshift('[희귀픽 cloud]');
+    a.unshift('[레어픽 cloud]');
     try { global.console.log.apply(global.console, a); } catch (e) { /* 무시 */ }
   }
   function now() { return Date.now(); }
@@ -129,7 +129,7 @@
     var kind = keyKind(cfg.SUPABASE_ANON_KEY);
     if (!url || kind === 'empty') return false;
     if (kind === 'secret') {
-      if (!warnedSecret && global.console) { warnedSecret = true; global.console.error('[희귀픽 cloud] 비밀 키(sb_secret_)는 브라우저에 넣으면 안 돼요. 클라우드 기능을 끕니다.'); }
+      if (!warnedSecret && global.console) { warnedSecret = true; global.console.error('[레어픽 cloud] 비밀 키(sb_secret_)는 브라우저에 넣으면 안 돼요. 클라우드 기능을 끕니다.'); }
       return false;
     }
     if (!/^https:\/\//i.test(url) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(url)) return false;
