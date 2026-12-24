@@ -23,6 +23,7 @@
  *   RPCloud.serverFreqFor(qid, key)           → 캐시 기준 {freq,count,total} | null (신규 답 활용용, 선택)
  *   RPCloud.submitAnswer({questionId, raw, answerNorm, answerKey, matchedAnswer, isNew, score, dayDate})
  *                                             → Promise<{ok, code}> (절대 reject 하지 않음)
+ *   RPCloud.logVisit(page, dayDate?)          → Promise<{ok, code}> 비공개 방문 기록(화면 표시 0, 같은 탭 세션 중복 발송 안 함)
  *   RPCloud.flushQueue()                      → 오프라인일 때 쌓인 제출 재전송
  *   RPCloud.hasEntitlement()                  → Promise<boolean|null> (결제 붙인 뒤 사용)
  *   RPCloud.restoreEntitlement(orderId, code) → Promise<{ok, code}>
@@ -43,7 +44,7 @@
     QUEUE_MAX: 70,               // 오프라인 대기열 최대 건수(=10판)
     FAIL_COOLDOWN_MS: 5 * 60 * 1000, // 연속 실패 시 쉬는 시간
     FAIL_THRESHOLD: 3,           // 연속 실패 몇 번이면 쉬는지
-    CLIENT_VERSION: 'p2.1',
+    CLIENT_VERSION: 'p2.2',
     DEBUG: false
   };
 
@@ -152,9 +153,10 @@
     if (keyKind(key) === 'jwt') hd.Authorization = 'Bearer ' + key;
     return hd;
   }
-  function rpc(name, body) {
+  // quiet=true: 방문 기록처럼 실패해도 조용히 무시하는 호출. 연속 실패 카운트·쉼(cooldown)에 영향을 주지 않음.
+  function rpc(name, body, quiet) {
     if (!isEnabled()) return Promise.reject(new Error('disabled'));
-    if (coolingDown()) return Promise.reject(new Error('cooldown'));
+    if (!quiet && coolingDown()) return Promise.reject(new Error('cooldown'));
     var url = String(cfg.SUPABASE_URL).replace(/\/+$/, '') + '/rest/v1/rpc/' + encodeURIComponent(name);
     var ctrl = typeof global.AbortController === 'function' ? new global.AbortController() : null;
     var timer = null;
@@ -179,12 +181,12 @@
     });
     return Promise.race([req, timeout]).then(function (data) {
       clearTimeout(timer);
-      failCount = 0;
+      if (!quiet) failCount = 0;
       return data;
     }, function (err) {
       clearTimeout(timer);
       // 4xx(입력·권한 문제)는 네트워크 장애가 아니므로 쉬지 않음. 네트워크·5xx·타임아웃만 누적.
-      if (!err.status || err.status >= 500 || err.status === 429) {
+      if (!quiet && (!err.status || err.status >= 500 || err.status === 429)) {
         failCount += 1;
         if (failCount >= cfg.FAIL_THRESHOLD) { pausedUntil = now() + cfg.FAIL_COOLDOWN_MS; failCount = 0; log('연속 실패로 잠시 쉼'); }
       }
@@ -455,6 +457,60 @@
     }
   }
 
+  /* ---------------- 비공개 방문 기록 (유저 화면 노출 0) ---------------- */
+  var visitMemo = {};                 // sessionStorage 를 못 쓸 때의 중복 방지 기억
+  function todayKST() {
+    // 한국은 서머타임이 없어 +9시간 고정 오프셋이면 충분
+    return new Date(now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  }
+  function referrerHostOnly() {
+    try {
+      var ref = global.document && global.document.referrer;
+      if (!ref) return null;
+      var u = new global.URL(ref);
+      var host = String(u.hostname || '').toLowerCase();
+      var here = global.location && global.location.hostname ? String(global.location.hostname).toLowerCase() : '';
+      if (!host || host === here) return null;   // 같은 사이트 안 이동은 유입으로 치지 않음
+      return cut(host, 64);                       // 호스트 이름만(경로·쿼리 없음)
+    } catch (e) { return null; }
+  }
+
+  /**
+   * 비공개 방문 기록 1건. 화면 표시 없음, 실패해도 조용히 무시, 절대 reject 안 함.
+   * 같은 탭 세션에서는 같은 날·같은 페이지를 한 번만 보내 중복 적재를 막는다
+   * (새 탭/새 방문이면 다시 기록 → 하루 PV·UV 구분 가능).
+   * @param {string} page    'home' | 'play' | 'archive' 등 (소문자·16자 이하)
+   * @param {string} [dayDate] 'YYYY-MM-DD' 방문 날짜(한국 시간). 생략하면 오늘 KST.
+   * @returns {Promise<{ok:boolean, code:string}>}
+   */
+  function logVisit(page, dayDate) {
+    try {
+      if (!isEnabled()) return Promise.resolve({ ok: false, code: 'disabled' });
+      var pg = String(page == null ? '' : page).toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 16);
+      if (!/^[a-z][a-z0-9_-]{0,15}$/.test(pg)) return Promise.resolve({ ok: false, code: 'invalid_page' });
+      var day = DATE_RE.test(String(dayDate || '')) ? String(dayDate) : todayKST();
+      var sk = 'raritypick_visit_v1:' + day + ':' + pg;
+      if (visitMemo[sk]) return Promise.resolve({ ok: false, code: 'session_duplicate' });
+      try {
+        if (global.sessionStorage && global.sessionStorage.getItem(sk)) { visitMemo[sk] = 1; return Promise.resolve({ ok: false, code: 'session_duplicate' }); }
+        if (global.sessionStorage) global.sessionStorage.setItem(sk, '1');
+      } catch (e) { /* 저장소가 막혀 있어도 메모리 기억으로만 중복 방지 */ }
+      visitMemo[sk] = 1;
+      var body = { p_device_id: getDeviceId(), p_page: pg, p_day_date: day };
+      var refHost = referrerHostOnly();
+      if (refHost) body.p_referrer_host = refHost;
+      body.p_client_version = cut(cfg.CLIENT_VERSION, 16);
+      return rpc('log_visit', body, true).then(function (res) {
+        return { ok: !!(res && res.ok), code: res && res.code ? String(res.code) : 'ok' };
+      }, function (err) {
+        return { ok: false, code: err && err.message ? err.message : 'network' };
+      });
+    } catch (e) {
+      log('logVisit 예외', e && e.message);
+      return Promise.resolve({ ok: false, code: 'error' });
+    }
+  }
+
   /* ---------------- 언락 권한 (결제 연동 뒤 사용) ---------------- */
   function hasEntitlement() {
     if (!isEnabled()) return Promise.resolve(null);
@@ -488,6 +544,7 @@
     blendFreq: blendFreq,
     serverFreqFor: serverFreqFor,
     submitAnswer: submitAnswer,
+    logVisit: logVisit,
     flushQueue: flushQueue,
     hasEntitlement: hasEntitlement,
     restoreEntitlement: restoreEntitlement,
